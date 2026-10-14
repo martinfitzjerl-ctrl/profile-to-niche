@@ -25,7 +25,7 @@ const INTERESTS = ["Tech", "Fitness", "Fashion", "Food", "Travel", "Finance", "G
 const HOBBIES = ["Cooking", "Hiking", "Photography", "Gardening", "Reading", "Painting", "Running", "Yoga", "Thrifting", "Coding", "Board games", "Fishing", "Knitting", "Dancing", "Skincare", "Investing"];
 const PLATFORMS = ["TikTok", "Instagram", "YouTube", "X", "LinkedIn", "Pinterest", "Twitch", "Threads"];
 const GOALS = ["Grow an audience", "Earn income", "Build a personal brand", "Promote my business", "Just for fun"];
-const REGIONS = [["US", "United States"], ["GB", "United Kingdom"], ["CA", "Canada"], ["AU", "Australia"], ["IN", "India"], ["NG", "Nigeria"], ["DE", "Germany"], ["BR", "Brazil"]];
+const REGIONS: [string, string][] = [["US", "United States"], ["GB", "United Kingdom"], ["CA", "Canada"], ["AU", "Australia"], ["IN", "India"], ["NG", "Nigeria"], ["DE", "Germany"], ["BR", "Brazil"]];
 
 function ChipPicker({ options, value, onChange }: { options: string[]; value: string[]; onChange: (v: string[]) => void }) {
   const [custom, setCustom] = useState("");
@@ -109,7 +109,7 @@ function Index() {
   const [hobbies, setHobbies] = useState<string[]>([]);
   const [background, setBackground] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [goal, setGoal] = useState(GOALS[0]);
+  const [goal, setGoal] = useState<string>(GOALS[0]!);
   const [region, setRegion] = useState("US");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +157,7 @@ function Index() {
     );
   }
 
-  const s = steps[step];
+  const s = steps[step]!;
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 min-h-screen flex flex-col">
       <header className="mb-8">
