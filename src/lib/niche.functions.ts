@@ -94,7 +94,7 @@ export const findNiches = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<NicheResult> => {
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env['LOVABLE_API_KEY'];
     if (!key) throw new Error("AI is not configured.");
     const liveTrends = await fetchLiveTrends(data.region);
 
