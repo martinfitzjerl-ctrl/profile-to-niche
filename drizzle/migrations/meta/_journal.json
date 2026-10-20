@@ -8,6 +8,13 @@
       "when": 1792477822702,
       "tag": "0000_create_niche_protection_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792480036637,
+      "tag": "0001_create_keyword_trends_cache",
+      "breakpoints": true
     }
   ]
 }
