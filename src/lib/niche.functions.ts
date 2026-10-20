@@ -387,7 +387,8 @@ Rules:
     }
 
     const parsed = JSON.parse(text) as { niches: Niche[] };
-    const result: NicheResult = { niches: parsed.niches, liveTrends, fetchedAt: new Date().toISOString() };
+    const niches = await applyRealTrends(admin, parsed.niches, data.region);
+    const result: NicheResult = { niches, liveTrends, fetchedAt: new Date().toISOString() };
 
     await admin
       .from("niche_cache")
