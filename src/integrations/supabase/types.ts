@@ -14,7 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      niche_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          result: Json
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          result: Json
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          result?: Json
+        }
+        Relationships: []
+      }
+      rate_limits: {
+        Row: {
+          count: number
+          ip: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          ip: string
+          window_start: string
+        }
+        Update: {
+          count?: number
+          ip?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      trends_cache: {
+        Row: {
+          fetched_at: string
+          geo: string
+          trends: Json
+        }
+        Insert: {
+          fetched_at?: string
+          geo: string
+          trends: Json
+        }
+        Update: {
+          fetched_at?: string
+          geo?: string
+          trends?: Json
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
