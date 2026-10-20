@@ -23,6 +23,9 @@ export type Niche = {
   monetization: string[];
   relatedLiveTrends: string[];
   searchKeyword: string;
+  trendSeries: number[];
+  growthPct: number;
+  trendSource: "google_trends" | "ai_estimate";
 };
 
 export type LiveTrend = { title: string; traffic: string };
@@ -31,6 +34,7 @@ export type NicheResult = { niches: Niche[]; liveTrends: LiveTrend[]; fetchedAt:
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h result cache
 const TRENDS_TTL_MS = 60 * 60 * 1000; // 1h live trends cache
+const KEYWORD_TRENDS_TTL_MS = 24 * 60 * 60 * 1000; // 24h per-keyword SerpApi cache
 const HOURLY_LIMIT = 5;
 const DAILY_LIMIT = 30;
 const GLOBAL_DAILY_LIMIT = 300;
@@ -52,7 +56,9 @@ async function sha256(text: string): Promise<string> {
 
 function buildCacheKey(data: ProfileInput): Promise<string> {
   const norm = (a: string[]) => a.map((s) => s.trim().toLowerCase()).sort();
+  // v2: results now carry real Google Trends scores — never serve v1 AI-only caches.
   const canonical = JSON.stringify({
+    v: 2,
     interests: norm(data.interests),
     hobbies: norm(data.hobbies),
     platforms: norm(data.platforms),
