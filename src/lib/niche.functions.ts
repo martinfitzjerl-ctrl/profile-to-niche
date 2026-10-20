@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 
 export type ProfileInput = {
   interests: string[];
@@ -28,6 +29,51 @@ export type LiveTrend = { title: string; traffic: string };
 
 export type NicheResult = { niches: Niche[]; liveTrends: LiveTrend[]; fetchedAt: string };
 
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h result cache
+const TRENDS_TTL_MS = 60 * 60 * 1000; // 1h live trends cache
+const HOURLY_LIMIT = 5;
+const DAILY_LIMIT = 30;
+const GLOBAL_DAILY_LIMIT = 300;
+const RATE_LIMIT_MSG = "You've hit the free limit for now — try again in an hour.";
+
+type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
+
+async function getAdmin(): Promise<Admin> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function buildCacheKey(data: ProfileInput): Promise<string> {
+  const norm = (a: string[]) => a.map((s) => s.trim().toLowerCase()).sort();
+  const canonical = JSON.stringify({
+    interests: norm(data.interests),
+    hobbies: norm(data.hobbies),
+    platforms: norm(data.platforms),
+    background: data.background.trim().toLowerCase(),
+    goal: data.goal.trim().toLowerCase(),
+    region: data.region,
+  });
+  return sha256(canonical);
+}
+
+function getClientIp(): string {
+  const xff = getRequestHeader("x-forwarded-for");
+  if (xff) {
+    const first = xff.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const cf = getRequestHeader("cf-connecting-ip");
+  if (cf) return cf.trim();
+  return "unknown";
+}
+
 async function fetchLiveTrends(geo: string): Promise<LiveTrend[]> {
   try {
     const res = await fetch(`https://trends.google.com/trending/rss?geo=${encodeURIComponent(geo)}`);
@@ -43,6 +89,76 @@ async function fetchLiveTrends(geo: string): Promise<LiveTrend[]> {
   } catch {
     return [];
   }
+}
+
+async function getCachedTrends(admin: Admin, geo: string): Promise<LiveTrend[]> {
+  const { data } = await admin
+    .from("trends_cache")
+    .select("trends, fetched_at")
+    .eq("geo", geo)
+    .maybeSingle();
+  if (data && Date.now() - new Date(data.fetched_at).getTime() < TRENDS_TTL_MS) {
+    return data.trends as LiveTrend[];
+  }
+  const trends = await fetchLiveTrends(geo);
+  await admin
+    .from("trends_cache")
+    .upsert({ geo, trends, fetched_at: new Date().toISOString() });
+  return trends;
+}
+
+async function getCachedResult(admin: Admin, cacheKey: string): Promise<NicheResult | null> {
+  const { data } = await admin
+    .from("niche_cache")
+    .select("result, created_at")
+    .eq("cache_key", cacheKey)
+    .maybeSingle();
+  if (data && Date.now() - new Date(data.created_at).getTime() < CACHE_TTL_MS) {
+    return data.result as NicheResult;
+  }
+  return null;
+}
+
+async function bumpWindow(admin: Admin, ip: string, windowStart: Date): Promise<number> {
+  const { data: existing } = await admin
+    .from("rate_limits")
+    .select("count")
+    .eq("ip", ip)
+    .eq("window_start", windowStart.toISOString())
+    .maybeSingle();
+  const next = (existing?.count ?? 0) + 1;
+  await admin
+    .from("rate_limits")
+    .upsert({ ip, window_start: windowStart.toISOString(), count: next });
+  return next;
+}
+
+async function checkRateLimit(admin: Admin, ip: string): Promise<void> {
+  const now = new Date();
+  const hourStart = new Date(now);
+  hourStart.setMinutes(0, 0, 0);
+  const dayStart = new Date(now);
+  dayStart.setHours(0, 0, 0, 0);
+
+  const hourly = await bumpWindow(admin, ip, hourStart);
+  if (hourly > HOURLY_LIMIT) throw new Error(RATE_LIMIT_MSG);
+
+  const daily = await bumpWindow(admin, ip, dayStart);
+  if (daily > DAILY_LIMIT) throw new Error(RATE_LIMIT_MSG);
+
+  const globalDaily = await bumpWindow(admin, "__global__", dayStart);
+  if (globalDaily > GLOBAL_DAILY_LIMIT) throw new Error(RATE_LIMIT_MSG);
+}
+
+async function opportunisticCleanup(admin: Admin): Promise<void> {
+  if (Math.random() >= 0.01) return;
+  const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  await Promise.all([
+    admin.from("rate_limits").delete().lt("window_start", twoDaysAgo),
+    admin.from("niche_cache").delete().lt("created_at", sevenDaysAgo),
+    admin.from("trends_cache").delete().lt("fetched_at", sevenDaysAgo),
+  ]);
 }
 
 const str = { type: "string" };
@@ -96,7 +212,17 @@ export const findNiches = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<NicheResult> => {
     const key = process.env['LOVABLE_API_KEY'];
     if (!key) throw new Error("AI is not configured.");
-    const liveTrends = await fetchLiveTrends(data.region);
+
+    const admin = await getAdmin();
+    const cacheKey = await buildCacheKey(data);
+
+    const cached = await getCachedResult(admin, cacheKey);
+    if (cached) return cached;
+
+    await checkRateLimit(admin, getClientIp());
+    void opportunisticCleanup(admin).catch(() => {});
+
+    const liveTrends = await getCachedTrends(admin, data.region);
 
     const prompt = `You are a social media strategist. Find the 5 best content niches for this creator.
 
@@ -171,5 +297,11 @@ Rules:
     }
 
     const parsed = JSON.parse(text) as { niches: Niche[] };
-    return { niches: parsed.niches, liveTrends, fetchedAt: new Date().toISOString() };
+    const result: NicheResult = { niches: parsed.niches, liveTrends, fetchedAt: new Date().toISOString() };
+
+    await admin
+      .from("niche_cache")
+      .upsert({ cache_key: cacheKey, result, created_at: new Date().toISOString() });
+
+    return result;
   });
