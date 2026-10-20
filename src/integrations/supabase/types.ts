@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      keyword_trends: {
+        Row: {
+          fetched_at: string
+          geo: string
+          keyword: string
+          series: Json
+        }
+        Insert: {
+          fetched_at?: string
+          geo: string
+          keyword: string
+          series: Json
+        }
+        Update: {
+          fetched_at?: string
+          geo?: string
+          keyword?: string
+          series?: Json
+        }
+        Relationships: []
+      }
       niche_cache: {
         Row: {
           cache_key: string

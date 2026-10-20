@@ -23,6 +23,9 @@ export type Niche = {
   monetization: string[];
   relatedLiveTrends: string[];
   searchKeyword: string;
+  trendSeries: number[];
+  growthPct: number;
+  trendSource: "google_trends" | "ai_estimate";
 };
 
 export type LiveTrend = { title: string; traffic: string };
@@ -31,6 +34,7 @@ export type NicheResult = { niches: Niche[]; liveTrends: LiveTrend[]; fetchedAt:
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h result cache
 const TRENDS_TTL_MS = 60 * 60 * 1000; // 1h live trends cache
+const KEYWORD_TRENDS_TTL_MS = 24 * 60 * 60 * 1000; // 24h per-keyword SerpApi cache
 const HOURLY_LIMIT = 5;
 const DAILY_LIMIT = 30;
 const GLOBAL_DAILY_LIMIT = 300;
@@ -52,7 +56,9 @@ async function sha256(text: string): Promise<string> {
 
 function buildCacheKey(data: ProfileInput): Promise<string> {
   const norm = (a: string[]) => a.map((s) => s.trim().toLowerCase()).sort();
+  // v2: results now carry real Google Trends scores — never serve v1 AI-only caches.
   const canonical = JSON.stringify({
+    v: 2,
     interests: norm(data.interests),
     hobbies: norm(data.hobbies),
     platforms: norm(data.platforms),
@@ -158,7 +164,91 @@ async function opportunisticCleanup(admin: Admin): Promise<void> {
     admin.from("rate_limits").delete().lt("window_start", twoDaysAgo),
     admin.from("niche_cache").delete().lt("created_at", sevenDaysAgo),
     admin.from("trends_cache").delete().lt("fetched_at", sevenDaysAgo),
+    admin.from("keyword_trends").delete().lt("fetched_at", sevenDaysAgo),
   ]);
+}
+
+// --- Real per-niche trend scoring via SerpApi Google Trends ---
+
+type SerpApiTimelinePoint = { values?: { value?: string; extracted_value?: number }[] };
+
+async function fetchKeywordSeries(keyword: string, geo: string): Promise<number[] | null> {
+  const apiKey = process.env["SERPAPI_KEY"];
+  if (!apiKey) return null;
+  try {
+    const url =
+      `https://serpapi.com/search.json?engine=google_trends&q=${encodeURIComponent(keyword)}` +
+      `&geo=${encodeURIComponent(geo)}&date=today%2012-m&data_type=TIMESERIES&api_key=${apiKey}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { interest_over_time?: { timeline_data?: SerpApiTimelinePoint[] } };
+    const timeline = json.interest_over_time?.timeline_data;
+    if (!Array.isArray(timeline) || timeline.length === 0) return null;
+    const series = timeline.map((p) => {
+      const v = p.values?.[0];
+      const n = typeof v?.extracted_value === "number" ? v.extracted_value : parseInt(String(v?.value ?? "0"), 10);
+      return Number.isFinite(n) ? n : 0;
+    });
+    return series.length >= 26 ? series : null;
+  } catch {
+    return null;
+  }
+}
+
+async function getKeywordSeries(admin: Admin, keyword: string, geo: string): Promise<number[] | null> {
+  const key = keyword.trim().toLowerCase();
+  if (!key) return null;
+  const { data } = await admin
+    .from("keyword_trends")
+    .select("series, fetched_at")
+    .eq("keyword", key)
+    .eq("geo", geo)
+    .maybeSingle();
+  if (data && Date.now() - new Date(data.fetched_at).getTime() < KEYWORD_TRENDS_TTL_MS) {
+    return data.series as number[];
+  }
+  const series = await fetchKeywordSeries(keyword, geo);
+  if (series) {
+    await admin
+      .from("keyword_trends")
+      .upsert({ keyword: key, geo, series, fetched_at: new Date().toISOString() });
+  }
+  return series;
+}
+
+type RealTrend = {
+  trendScore: number;
+  trendDirection: Niche["trendDirection"];
+  growthPct: number;
+  trendSeries: number[];
+};
+
+function computeRealTrend(series: number[]): RealTrend {
+  const trendSeries = series.slice(-52);
+  const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  const lastAvg = avg(series.slice(-13));
+  const priorAvg = avg(series.slice(-26, -13));
+  const growthPct = ((lastAvg - priorAvg) / Math.max(priorAvg, 1)) * 100;
+  const momentum = Math.min(100, Math.max(0, 50 + growthPct / 2));
+  return {
+    trendScore: Math.round(0.5 * lastAvg + 0.5 * momentum),
+    trendDirection: growthPct > 10 ? "rising" : growthPct < -10 ? "cooling" : "steady",
+    growthPct: Math.round(growthPct * 10) / 10,
+    trendSeries,
+  };
+}
+
+async function applyRealTrends(admin: Admin, niches: Niche[], geo: string): Promise<Niche[]> {
+  const scored = await Promise.all(
+    niches.map(async (n): Promise<Niche> => {
+      const series = await getKeywordSeries(admin, n.searchKeyword, geo);
+      if (!series) return { ...n, trendSeries: [], growthPct: 0, trendSource: "ai_estimate" };
+      const real = computeRealTrend(series);
+      return { ...n, ...real, trendSource: "google_trends" };
+    }),
+  );
+  scored.sort((a, b) => b.matchScore + b.trendScore - (a.matchScore + a.trendScore));
+  return scored;
 }
 
 const str = { type: "string" };
@@ -297,7 +387,8 @@ Rules:
     }
 
     const parsed = JSON.parse(text) as { niches: Niche[] };
-    const result: NicheResult = { niches: parsed.niches, liveTrends, fetchedAt: new Date().toISOString() };
+    const niches = await applyRealTrends(admin, parsed.niches, data.region);
+    const result: NicheResult = { niches, liveTrends, fetchedAt: new Date().toISOString() };
 
     await admin
       .from("niche_cache")

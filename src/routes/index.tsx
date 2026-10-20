@@ -63,6 +63,22 @@ function Score({ label, value }: { label: string; value: number }) {
   );
 }
 
+function Sparkline({ values }: { values: number[] }) {
+  const w = 120;
+  const h = 32;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const pts = values
+    .map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - min) / range) * (h - 4)).toFixed(1)}`)
+    .join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-8 w-full text-primary" aria-hidden>
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
   const Dir = n.trendDirection === "rising" ? TrendingUp : n.trendDirection === "cooling" ? TrendingDown : Minus;
   return (
@@ -78,6 +94,17 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
         </span>
       </div>
       <div className="flex gap-4"><Score label="Your fit" value={n.matchScore} /><Score label="Trend demand" value={n.trendScore} /></div>
+      <div className="space-y-1.5">
+        {n.trendSource === "google_trends" && n.trendSeries.length > 1 && <Sparkline values={n.trendSeries} />}
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">{n.trendSource === "google_trends" ? "Google Trends · last 12 months" : "Estimated"}</span>
+          {n.trendSource === "google_trends" && (
+            <span className={`font-semibold ${n.growthPct >= 0 ? "text-primary" : "text-destructive"}`}>
+              {n.growthPct >= 0 ? "+" : ""}{n.growthPct}%
+            </span>
+          )}
+        </div>
+      </div>
       <p className="text-sm"><span className="font-semibold">Why you: </span>{n.whyYou}</p>
       <p className="text-sm"><span className="font-semibold">Audience: </span>{n.audience}</p>
       <div>
