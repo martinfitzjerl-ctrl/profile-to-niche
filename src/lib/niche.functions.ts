@@ -56,9 +56,9 @@ async function sha256(text: string): Promise<string> {
 
 function buildCacheKey(data: ProfileInput): Promise<string> {
   const norm = (a: string[]) => a.map((s) => s.trim().toLowerCase()).sort();
-  // v2: results now carry real Google Trends scores — never serve v1 AI-only caches.
+  // v3: YoY growth from 5-year weekly data — never serve v1/v2 caches.
   const canonical = JSON.stringify({
-    v: 2,
+    v: 3,
     interests: norm(data.interests),
     hobbies: norm(data.hobbies),
     platforms: norm(data.platforms),
@@ -178,7 +178,7 @@ async function fetchKeywordSeries(keyword: string, geo: string): Promise<number[
   try {
     const url =
       `https://serpapi.com/search.json?engine=google_trends&q=${encodeURIComponent(keyword)}` +
-      `&geo=${encodeURIComponent(geo)}&date=today%2012-m&data_type=TIMESERIES&api_key=${apiKey}`;
+      `&geo=${encodeURIComponent(geo)}&date=today%205-y&data_type=TIMESERIES&api_key=${apiKey}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return null;
     const json = (await res.json()) as { interest_over_time?: { timeline_data?: SerpApiTimelinePoint[] } };
@@ -189,7 +189,7 @@ async function fetchKeywordSeries(keyword: string, geo: string): Promise<number[
       const n = typeof v?.extracted_value === "number" ? v.extracted_value : parseInt(String(v?.value ?? "0"), 10);
       return Number.isFinite(n) ? n : 0;
     });
-    return series.length >= 26 ? series : null;
+    return series.length >= 65 ? series : null;
   } catch {
     return null;
   }
@@ -204,8 +204,13 @@ async function getKeywordSeries(admin: Admin, keyword: string, geo: string): Pro
     .eq("keyword", key)
     .eq("geo", geo)
     .maybeSingle();
-  if (data && Date.now() - new Date(data.fetched_at).getTime() < KEYWORD_TRENDS_TTL_MS) {
-    return data.series as number[];
+  const cachedSeries = data?.series as number[] | undefined;
+  if (
+    cachedSeries &&
+    cachedSeries.length >= 65 &&
+    Date.now() - new Date(data!.fetched_at).getTime() < KEYWORD_TRENDS_TTL_MS
+  ) {
+    return cachedSeries;
   }
   const series = await fetchKeywordSeries(keyword, geo);
   if (series) {
@@ -227,7 +232,7 @@ function computeRealTrend(series: number[]): RealTrend {
   const trendSeries = series.slice(-52);
   const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
   const lastAvg = avg(series.slice(-13));
-  const priorAvg = avg(series.slice(-26, -13));
+  const priorAvg = avg(series.slice(-65, -52)); // same 13 weeks one year earlier
   const growthPct = ((lastAvg - priorAvg) / Math.max(priorAvg, 1)) * 100;
   const momentum = Math.min(100, Math.max(0, 50 + growthPct / 2));
   return {
@@ -242,12 +247,24 @@ async function applyRealTrends(admin: Admin, niches: Niche[], geo: string): Prom
   const scored = await Promise.all(
     niches.map(async (n): Promise<Niche> => {
       const series = await getKeywordSeries(admin, n.searchKeyword, geo);
-      if (!series) return { ...n, trendSeries: [], growthPct: 0, trendSource: "ai_estimate" };
+      if (!series)
+        return {
+          ...n,
+          trendScore: Math.min(n.trendScore, 50),
+          trendSeries: [],
+          growthPct: 0,
+          trendSource: "ai_estimate",
+        };
       const real = computeRealTrend(series);
       return { ...n, ...real, trendSource: "google_trends" };
     }),
   );
-  scored.sort((a, b) => b.matchScore + b.trendScore - (a.matchScore + a.trendScore));
+  // Verified Google Trends data always ranks above AI estimates.
+  scored.sort(
+    (a, b) =>
+      (a.trendSource === "google_trends" ? 0 : 1) - (b.trendSource === "google_trends" ? 0 : 1) ||
+      b.matchScore + b.trendScore - (a.matchScore + a.trendScore),
+  );
   return scored;
 }
 
