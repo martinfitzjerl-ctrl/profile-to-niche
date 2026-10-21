@@ -98,11 +98,14 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
         {n.trendSource === "google_trends" && n.trendSeries.length > 1 && <Sparkline values={n.trendSeries} />}
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground">{n.trendSource === "google_trends" ? "Google Trends · YoY growth" : "Estimated"}</span>
-          {n.trendSource === "google_trends" && (
-            <span className={`font-semibold ${n.growthPct >= 0 ? "text-primary" : "text-destructive"}`}>
-              {n.growthPct >= 0 ? "+" : ""}{n.growthPct}%
-            </span>
-          )}
+          {n.trendSource === "google_trends" &&
+            (n.lowVolume ? (
+              <span className="text-muted-foreground">Low search volume</span>
+            ) : (
+              <span className={`font-semibold ${n.growthPct >= 0 ? "text-primary" : "text-destructive"}`}>
+                {n.growthPct >= 0 ? "+" : ""}{n.growthPct}{n.growthPct === 300 ? "%+" : "%"}
+              </span>
+            ))}
         </div>
       </div>
       <p className="text-sm"><span className="font-semibold">Why you: </span>{n.whyYou}</p>
