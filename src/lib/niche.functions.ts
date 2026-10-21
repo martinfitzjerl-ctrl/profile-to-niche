@@ -26,6 +26,7 @@ export type Niche = {
   trendSeries: number[];
   growthPct: number;
   trendSource: "google_trends" | "ai_estimate";
+  lowVolume: boolean;
 };
 
 export type LiveTrend = { title: string; traffic: string };
@@ -56,9 +57,9 @@ async function sha256(text: string): Promise<string> {
 
 function buildCacheKey(data: ProfileInput): Promise<string> {
   const norm = (a: string[]) => a.map((s) => s.trim().toLowerCase()).sort();
-  // v3: YoY growth from 5-year weekly data — never serve v1/v2 caches.
+  // v4: low-volume guard + clamped YoY growth — never serve older caches.
   const canonical = JSON.stringify({
-    v: 3,
+    v: 4,
     interests: norm(data.interests),
     hobbies: norm(data.hobbies),
     platforms: norm(data.platforms),
@@ -225,20 +226,25 @@ type RealTrend = {
   trendScore: number;
   trendDirection: Niche["trendDirection"];
   growthPct: number;
+  lowVolume: boolean;
   trendSeries: number[];
 };
 
-function computeRealTrend(series: number[]): RealTrend {
+export function computeRealTrend(series: number[]): RealTrend {
   const trendSeries = series.slice(-52);
   const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
   const lastAvg = avg(series.slice(-13));
   const priorAvg = avg(series.slice(-65, -52)); // same 13 weeks one year earlier
-  const growthPct = ((lastAvg - priorAvg) / Math.max(priorAvg, 1)) * 100;
+  // Both windows under 5 = too little search volume for a growth reading to mean anything.
+  const lowVolume = lastAvg < 5 && priorAvg < 5;
+  const raw = lowVolume ? 0 : ((lastAvg - priorAvg) / Math.max(priorAvg, 5)) * 100;
+  const growthPct = Math.min(300, Math.max(-95, Math.round(raw * 10) / 10));
   const momentum = Math.min(100, Math.max(0, 50 + growthPct / 2));
   return {
     trendScore: Math.round(0.5 * lastAvg + 0.5 * momentum),
-    trendDirection: growthPct > 10 ? "rising" : growthPct < -10 ? "cooling" : "steady",
-    growthPct: Math.round(growthPct * 10) / 10,
+    trendDirection: lowVolume ? "steady" : growthPct > 10 ? "rising" : growthPct < -10 ? "cooling" : "steady",
+    growthPct,
+    lowVolume,
     trendSeries,
   };
 }
@@ -253,6 +259,7 @@ async function applyRealTrends(admin: Admin, niches: Niche[], geo: string): Prom
           trendScore: Math.min(n.trendScore, 50),
           trendSeries: [],
           growthPct: 0,
+          lowVolume: false,
           trendSource: "ai_estimate",
         };
       const real = computeRealTrend(series);
