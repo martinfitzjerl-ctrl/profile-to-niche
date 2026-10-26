@@ -12,7 +12,7 @@ export const submitRating = createServerFn({ method: "POST" })
     if (lookupError) throw new Error("We couldn't check this report. Please try again.");
     if (!report) throw new Error("This report is no longer available. Please rate a current report.");
     const result = report.result;
-    if (!result || typeof result !== "object" || Array.isArray(result) || result.promptVersion !== PROMPT_VERSION)
+    if (!result || typeof result !== "object" || Array.isArray(result) || result['promptVersion'] !== PROMPT_VERSION)
       throw new Error("This report is no longer available. Please rate a current report.");
 
     const ip = getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim()
@@ -29,7 +29,7 @@ export const submitRating = createServerFn({ method: "POST" })
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + data.cacheKey));
     const raterHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
     const { error } = await admin.from("report_ratings").upsert({
-      cache_key: data.cacheKey, prompt_version: result.promptVersion,
+      cache_key: data.cacheKey, prompt_version: result['promptVersion'],
       rater_hash: raterHash, ...data.ratings, comment: data.comment || null,
     }, { onConflict: "cache_key,rater_hash" });
     if (error) throw new Error("We couldn't save your rating. Please try again.");
