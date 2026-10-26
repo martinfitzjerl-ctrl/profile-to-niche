@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ExternalLink, Flame, Loader2, Sparkles, Trending
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { ReportRating } from "@/components/report-rating";
 import { findNiches, type NicheResult, type Niche } from "@/lib/niche.functions";
 
 export const Route = createFileRoute("/")({
@@ -111,6 +112,13 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
       <p className="text-sm"><span className="font-semibold">Why you: </span>{n.whyYou}</p>
       <p className="text-sm"><span className="font-semibold">Audience: </span>{n.audience}</p>
       <div>
+        <h4 className="text-sm font-semibold mb-2">Start here</h4>
+        <ol className="space-y-3 list-decimal pl-5 text-sm">
+          {n.firstVideos.map((video, index) => <li key={index}><p className="font-semibold">“{video.hook}”</p><p className="text-muted-foreground mt-0.5">{video.idea}</p></li>)}
+        </ol>
+        <p className="text-sm mt-3"><span className="font-semibold">Posting plan: </span>{n.postingPlan}</p>
+      </div>
+      <div>
         <p className="text-sm font-semibold mb-2">Post ideas</p>
         <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">{n.contentIdeas.map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
@@ -172,6 +180,7 @@ function Index() {
           <p className="text-muted-foreground">Scored on your profile and {result.liveTrends.length} live Google Trends searches ({REGIONS.find((r) => r[0] === region)?.[1]}).</p>
         </header>
         <div className="space-y-5">{result.niches.map((n, i) => <NicheCard key={n.name} n={n} i={i} region={region} />)}</div>
+        <ReportRating key={result.cacheKey} cacheKey={result.cacheKey} />
         {result.liveTrends.length > 0 && (
           <section className="rounded-2xl border bg-card p-5">
             <h2 className="text-xl font-bold mb-3 flex items-center gap-2"><Flame className="size-5 text-accent" />Trending on Google right now</h2>
