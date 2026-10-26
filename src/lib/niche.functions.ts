@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { PROMPT_VERSION, firstVideosJsonSchema, firstVideosSchema, postingPlanSchema } from "./report-contract";
 
 export type ProfileInput = {
   interests: string[];
@@ -19,6 +20,8 @@ export type Niche = {
   whyYou: string;
   audience: string;
   contentIdeas: string[];
+  firstVideos: { hook: string; idea: string }[];
+  postingPlan: string;
   bestPlatforms: string[];
   monetization: string[];
   relatedLiveTrends: string[];
@@ -31,7 +34,7 @@ export type Niche = {
 
 export type LiveTrend = { title: string; traffic: string };
 
-export type NicheResult = { niches: Niche[]; liveTrends: LiveTrend[]; fetchedAt: string };
+export type NicheResult = { niches: Niche[]; liveTrends: LiveTrend[]; fetchedAt: string; cacheKey: string; promptVersion: number };
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h result cache
 const TRENDS_TTL_MS = 60 * 60 * 1000; // 1h live trends cache
@@ -57,9 +60,9 @@ async function sha256(text: string): Promise<string> {
 
 function buildCacheKey(data: ProfileInput): Promise<string> {
   const norm = (a: string[]) => a.map((s) => s.trim().toLowerCase()).sort();
-  // v4: low-volume guard + clamped YoY growth — never serve older caches.
+  // Versioned prompt/output contract prevents serving incompatible reports.
   const canonical = JSON.stringify({
-    v: 4,
+    v: PROMPT_VERSION,
     interests: norm(data.interests),
     hobbies: norm(data.hobbies),
     platforms: norm(data.platforms),
@@ -207,9 +210,9 @@ async function getKeywordSeries(admin: Admin, keyword: string, geo: string): Pro
     .maybeSingle();
   const cachedSeries = data?.series as number[] | undefined;
   if (
-    cachedSeries &&
+    data && cachedSeries &&
     cachedSeries.length >= 65 &&
-    Date.now() - new Date(data!.fetched_at).getTime() < KEYWORD_TRENDS_TTL_MS
+    Date.now() - new Date(data.fetched_at).getTime() < KEYWORD_TRENDS_TTL_MS
   ) {
     return cachedSeries;
   }
@@ -289,7 +292,7 @@ const schema = {
         additionalProperties: false,
         required: [
           "name", "tagline", "matchScore", "trendScore", "trendDirection", "whyYou", "audience",
-          "contentIdeas", "bestPlatforms", "monetization", "relatedLiveTrends", "searchKeyword",
+          "contentIdeas", "bestPlatforms", "monetization", "relatedLiveTrends", "searchKeyword", "firstVideos", "postingPlan",
         ],
         properties: {
           name: str,
@@ -300,6 +303,8 @@ const schema = {
           whyYou: str,
           audience: str,
           contentIdeas: strArr,
+          firstVideos: firstVideosJsonSchema,
+          postingPlan: str,
           bestPlatforms: strArr,
           monetization: strArr,
           relatedLiveTrends: strArr,
@@ -353,8 +358,11 @@ ${liveTrends.map((t) => `- ${t.title} (${t.traffic})`).join("\n") || "unavailabl
 Rules:
 - Niches must be specific (e.g. "Budget van-life cooking", not "Food").
 - matchScore 0-100 = fit with the profile. trendScore 0-100 = current demand/momentum based on your knowledge of 2025-2026 search & social trends plus the live list.
-- relatedLiveTrends: only items copied verbatim from the live list that the niche could ride; empty array if none.
+- relatedLiveTrends: only items copied verbatim from the live list directly about this niche's topic. Exclude generic or unrelated trends, including unrelated weather, news, or sports results. Prefer an empty array over any weak match.
+- The 5 niches must span at least 3 different combinations of this creator's interests/hobbies, with no more than 2 niches built on the same primary topic.
 - contentIdeas: 4 concrete post ideas. bestPlatforms: 2-3. monetization: 3.
+- firstVideos: exactly 3 objects with hook (the first spoken line, under 15 words) and idea (one sentence). Make each immediately actionable for this creator.
+- postingPlan: one sentence with a concrete posting cadence and formats, e.g. "Post 3 times a week: 2 short videos + 1 carousel".
 - searchKeyword: a short Google Trends search term for the niche.
 - Sort by combined score, best first.`;
 
@@ -411,8 +419,12 @@ Rules:
     }
 
     const parsed = JSON.parse(text) as { niches: Niche[] };
+    for (const niche of parsed.niches) {
+      niche.firstVideos = firstVideosSchema.parse(niche.firstVideos);
+      niche.postingPlan = postingPlanSchema.parse(niche.postingPlan);
+    }
     const niches = await applyRealTrends(admin, parsed.niches, data.region);
-    const result: NicheResult = { niches, liveTrends, fetchedAt: new Date().toISOString() };
+    const result: NicheResult = { niches, liveTrends, fetchedAt: new Date().toISOString(), cacheKey, promptVersion: PROMPT_VERSION };
 
     await admin
       .from("niche_cache")

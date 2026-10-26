@@ -71,6 +71,54 @@ export type Database = {
         }
         Relationships: []
       }
+      report_ratings: {
+        Row: {
+          accuracy: number
+          actionability: number
+          cache_key: string
+          clarity: number
+          comment: string | null
+          completeness: number
+          created_at: string | null
+          id: string
+          organization: number
+          prompt_version: number
+          rater_hash: string
+          relevance: number
+          tone: number
+        }
+        Insert: {
+          accuracy: number
+          actionability: number
+          cache_key: string
+          clarity: number
+          comment?: string | null
+          completeness: number
+          created_at?: string | null
+          id?: string
+          organization: number
+          prompt_version: number
+          rater_hash: string
+          relevance: number
+          tone: number
+        }
+        Update: {
+          accuracy?: number
+          actionability?: number
+          cache_key?: string
+          clarity?: number
+          comment?: string | null
+          completeness?: number
+          created_at?: string | null
+          id?: string
+          organization?: number
+          prompt_version?: number
+          rater_hash?: string
+          relevance?: number
+          tone?: number
+        }
+        Relationships: []
+      }
       trends_cache: {
         Row: {
           fetched_at: string
@@ -94,7 +142,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      consume_rating_submission: {
+        Args: { p_key: string; p_window: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
