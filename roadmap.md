@@ -5,6 +5,6 @@
 - [x] Run unit tests and confirm schema, RLS, and build status without generation.
 
 # Lightweight niche previews
-- [ ] Add version-6 preview contract and safe fallback to report output.
-- [ ] Add image-free channel illustrations and progressive card placement.
-- [ ] Verify preview tests, app checks, build log, and measurable JavaScript size without generation.
+- [x] Add version-6 preview contract and safe fallback to report output.
+- [x] Add image-free channel illustrations and progressive card placement.
+- [x] Verify all 48 tests and automatic build validation without generation; exact added production JS size unavailable without a baseline bundle.
