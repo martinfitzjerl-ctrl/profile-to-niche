@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { PROMPT_VERSION, firstVideosJsonSchema, firstVideosSchema, postingPlanSchema } from "./report-contract";
+import { PROMPT_VERSION, firstVideosJsonSchema, firstVideosSchema, postingPlanSchema, previewJsonSchema, resolvePreview, type NichePreviewData } from "./report-contract";
 
 export type ProfileInput = {
   interests: string[];
@@ -22,6 +22,7 @@ export type Niche = {
   contentIdeas: string[];
   firstVideos: { hook: string; idea: string }[];
   postingPlan: string;
+  preview: NichePreviewData;
   bestPlatforms: string[];
   monetization: string[];
   relatedLiveTrends: string[];
@@ -292,7 +293,7 @@ const schema = {
         additionalProperties: false,
         required: [
           "name", "tagline", "matchScore", "trendScore", "trendDirection", "whyYou", "audience",
-          "contentIdeas", "bestPlatforms", "monetization", "relatedLiveTrends", "searchKeyword", "firstVideos", "postingPlan",
+          "contentIdeas", "bestPlatforms", "monetization", "relatedLiveTrends", "searchKeyword", "firstVideos", "postingPlan", "preview",
         ],
         properties: {
           name: str,
@@ -305,6 +306,7 @@ const schema = {
           contentIdeas: strArr,
           firstVideos: firstVideosJsonSchema,
           postingPlan: str,
+          preview: previewJsonSchema,
           bestPlatforms: strArr,
           monetization: strArr,
           relatedLiveTrends: strArr,
@@ -363,6 +365,7 @@ Rules:
 - contentIdeas: 4 concrete post ideas. bestPlatforms: 2-3. monetization: 3.
 - firstVideos: exactly 3 objects with hook (the first spoken line, under 15 words) and idea (one sentence). Make each immediately actionable for this creator.
 - postingPlan: one sentence with a concrete posting cadence and formats, e.g. "Post 3 times a week: 2 short videos + 1 carousel".
+- preview: suggest a channel handle (3–24 lowercase letters, digits, "." or "_", no @), an integer accentHue from 0–359 fitting the niche's mood, and an icon from the provided enum. preview.handle must be brand-safe and not imitate a real person or brand.
 - searchKeyword: a short Google Trends search term for the niche.
 - Sort by combined score, best first.`;
 
@@ -422,6 +425,7 @@ Rules:
     for (const niche of parsed.niches) {
       niche.firstVideos = firstVideosSchema.parse(niche.firstVideos);
       niche.postingPlan = postingPlanSchema.parse(niche.postingPlan);
+      niche.preview = resolvePreview(niche.preview, niche.name);
     }
     const niches = await applyRealTrends(admin, parsed.niches, data.region);
     const result: NicheResult = { niches, liveTrends, fetchedAt: new Date().toISOString(), cacheKey, promptVersion: PROMPT_VERSION };
