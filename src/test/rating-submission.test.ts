@@ -24,18 +24,18 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("crypto", webcrypto);
   mocks.header.mockImplementation((name: string) => name === "x-forwarded-for" ? "192.0.2.1, 192.0.2.2" : undefined);
-  mocks.lookup.mockResolvedValue({ data: { result: { promptVersion: 5 } }, error: null });
+  mocks.lookup.mockResolvedValue({ data: { result: { promptVersion: 6 } }, error: null });
   mocks.rpc.mockResolvedValue({ data: 10, error: null });
   mocks.upsert.mockResolvedValue({ error: null });
 });
 
 describe("rating submission server flow (no generation)", () => {
-  it("saves version 5 scores and a hashed rater, upserting repeat ratings", async () => {
+  it("saves version 6 scores and a hashed rater, upserting repeat ratings", async () => {
     await submitRating({ data: input });
     const digest = await webcrypto.subtle.digest("SHA-256", new TextEncoder().encode("192.0.2.1" + input.cacheKey));
     const expectedHash = Buffer.from(digest).toString("hex");
     expect(mocks.upsert).toHaveBeenCalledWith({
-      cache_key: input.cacheKey, prompt_version: 5, rater_hash: expectedHash, ...input.ratings, comment: null,
+      cache_key: input.cacheKey, prompt_version: 6, rater_hash: expectedHash, ...input.ratings, comment: null,
     }, { onConflict: "cache_key,rater_hash" });
     await submitRating({ data: { ...input, ratings: { ...input.ratings, accuracy: 5 } } });
     expect(mocks.upsert.mock.calls[1]?.[0].rater_hash).toBe(expectedHash);

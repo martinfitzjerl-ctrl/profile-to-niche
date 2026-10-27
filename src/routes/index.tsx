@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { ReportRating } from "@/components/report-rating";
+import { NichePreview } from "@/components/niche-preview";
 import { findNiches, type NicheResult, type Niche } from "@/lib/niche.functions";
 
 export const Route = createFileRoute("/")({
@@ -81,6 +82,7 @@ function Sparkline({ values }: { values: number[] }) {
 }
 
 function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
+  const [showPreview, setShowPreview] = useState(i < 3);
   const Dir = n.trendDirection === "rising" ? TrendingUp : n.trendDirection === "cooling" ? TrendingDown : Minus;
   return (
     <article className={`rounded-2xl border bg-card p-5 space-y-4 ${i === 0 ? "border-primary shadow-pop" : ""}`}>
@@ -111,12 +113,16 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
       </div>
       <p className="text-sm"><span className="font-semibold">Why you: </span>{n.whyYou}</p>
       <p className="text-sm"><span className="font-semibold">Audience: </span>{n.audience}</p>
-      <div>
+      <div className={showPreview ? "flex flex-col items-center gap-5 sm:flex-row sm:items-start" : ""}>
+        {showPreview && <NichePreview name={n.name} preview={n.preview} bestPlatforms={n.bestPlatforms} firstVideos={n.firstVideos} postingPlan={n.postingPlan} />}
+        <div className="min-w-0 w-full flex-1">
         <h4 className="text-sm font-semibold mb-2">Start here</h4>
         <ol className="space-y-3 list-decimal pl-5 text-sm">
           {n.firstVideos.map((video, index) => <li key={index}><p className="font-semibold">“{video.hook}”</p><p className="text-muted-foreground mt-0.5">{video.idea}</p></li>)}
         </ol>
         <p className="text-sm mt-3"><span className="font-semibold">Posting plan: </span>{n.postingPlan}</p>
+        {i >= 3 && <Button type="button" variant="ghost" size="sm" className="mt-3" aria-expanded={showPreview} onClick={() => setShowPreview((shown) => !shown)}><Sparkles />{showPreview ? "Hide preview" : "Show preview"}</Button>}
+        </div>
       </div>
       <div>
         <p className="text-sm font-semibold mb-2">Post ideas</p>
