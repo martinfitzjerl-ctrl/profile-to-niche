@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { ReportRating } from "@/components/report-rating";
 import { NichePreview } from "@/components/niche-preview";
+import { NicheIllustration } from "@/components/niche-illustration";
 import { findNiches, type NicheResult, type Niche } from "@/lib/niche.functions";
 
 export const Route = createFileRoute("/")({
@@ -85,7 +86,9 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
   const [showPreview, setShowPreview] = useState(i < 3);
   const Dir = n.trendDirection === "rising" ? TrendingUp : n.trendDirection === "cooling" ? TrendingDown : Minus;
   return (
-    <article className={`rounded-2xl border bg-card p-5 space-y-4 ${i === 0 ? "border-primary shadow-pop" : ""}`}>
+    <article className={`rounded-2xl border bg-card ${i === 0 ? "border-primary shadow-pop" : ""}`}>
+      <NicheIllustration name={n.name} tagline={n.tagline} preview={n.preview} />
+      <div className="p-5 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{i === 0 ? "Top match" : `Match #${i + 1}`}</p>
@@ -142,6 +145,7 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
         href={`https://trends.google.com/trends/explore?date=today%2012-m&geo=${region}&q=${encodeURIComponent(n.searchKeyword)}`}>
         See “{n.searchKeyword}” on Google Trends <ExternalLink className="size-3.5" />
       </a>
+      </div>
     </article>
   );
 }
@@ -153,7 +157,7 @@ function Index() {
   const [hobbies, setHobbies] = useState<string[]>([]);
   const [background, setBackground] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [goal, setGoal] = useState<string>(GOALS[0]!);
+  const [goal, setGoal] = useState<string>(GOALS[0] ?? "Grow an audience");
   const [region, setRegion] = useState("US");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -202,7 +206,8 @@ function Index() {
     );
   }
 
-  const s = steps[step]!;
+  const s = steps[step] ?? steps[0];
+  if (!s) return null;
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 min-h-screen flex flex-col">
       <header className="mb-8">

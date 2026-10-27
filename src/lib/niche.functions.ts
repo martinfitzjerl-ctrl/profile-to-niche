@@ -365,7 +365,8 @@ Rules:
 - contentIdeas: 4 concrete post ideas. bestPlatforms: 2-3. monetization: 3.
 - firstVideos: exactly 3 objects with hook (the first spoken line, under 15 words) and idea (one sentence). Make each immediately actionable for this creator.
 - postingPlan: one sentence with a concrete posting cadence and formats, e.g. "Post 3 times a week: 2 short videos + 1 carousel".
-- preview: suggest a channel handle (3–24 lowercase letters, digits, "." or "_", no @), an integer accentHue from 0–359 fitting the niche's mood, and an icon from the provided enum. preview.handle must be brand-safe and not imitate a real person or brand.
+- preview: suggest a channel handle (3–24 lowercase letters, digits, "." or "_", no @), an integer accentHue from 0–359 fitting the niche's mood, and primaryIcon and secondaryIcon from the provided enum. preview.handle must be brand-safe and not imitate a real person or brand.
+- primaryIcon = the single most recognizable object of the niche's subject (photography → camera, cooking → chef-hat, fitness → dumbbell). secondaryIcon = the niche's twist or audience (e.g. dog for dog-friendly fishing, piggy-bank for budget). They must be different.
 - searchKeyword: a short Google Trends search term for the niche.
 - Sort by combined score, best first.`;
 

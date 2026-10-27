@@ -8,3 +8,8 @@
 - [x] Add version-6 preview contract and safe fallback to report output.
 - [x] Add image-free channel illustrations and progressive card placement.
 - [x] Verify all 48 tests and automatic build validation without generation; exact added production JS size unavailable without a baseline bundle.
+
+# Subject illustrations
+- [ ] Validate installed icon whitelist and version-7 paired-icon contract with legacy fallback.
+- [ ] Add subject banners to every card and update phone preview icons.
+- [ ] Verify unit tests and automatic type/build checks without generating a report.

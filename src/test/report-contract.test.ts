@@ -3,8 +3,8 @@ import { PROMPT_VERSION, firstVideosSchema, firstVideosJsonSchema } from "@/lib/
 
 const video = { hook: "Make your first budget meal with me", idea: "Cook a quick meal using pantry staples." };
 describe("report output contract", () => {
-  it("uses version 6 for prompt and result-cache attribution", () => {
-    expect(PROMPT_VERSION).toBe(6);
+  it("uses version 7 for prompt and result-cache attribution", () => {
+    expect(PROMPT_VERSION).toBe(7);
   });
   it("requires exactly three first videos in validation and the AI schema", () => {
     expect(firstVideosSchema.safeParse([video, video, video]).success).toBe(true);
