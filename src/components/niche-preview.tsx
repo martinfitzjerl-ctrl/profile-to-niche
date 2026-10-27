@@ -1,20 +1,8 @@
 import type { CSSProperties } from "react";
-import { Fish, Dumbbell, Utensils, Camera, Gamepad2, Palette, Music, BookOpen, Dog, Plane, Wallet, Sparkles, Leaf, Car, Baby, Laptop, Shirt, Hammer, Heart, Mic, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { resolvePreview } from "@/lib/report-contract";
-
-export const previewIconMap = {
-  fish: Fish, dumbbell: Dumbbell, utensils: Utensils, camera: Camera,
-  gamepad: Gamepad2, palette: Palette, music: Music, book: BookOpen,
-  dog: Dog, plane: Plane, wallet: Wallet, sparkles: Sparkles,
-  leaf: Leaf, car: Car, baby: Baby, laptop: Laptop, shirt: Shirt,
-  hammer: Hammer, heart: Heart, mic: Mic,
-};
-
-export function getPreviewIcon(name: string) {
-  return Object.prototype.hasOwnProperty.call(previewIconMap, name)
-    ? previewIconMap[name as keyof typeof previewIconMap]
-    : Sparkles;
-}
+import { getPreviewIcon } from "./niche-illustration";
+export { getPreviewIcon, previewIconMap } from "./niche-illustration";
 
 type Props = {
   name: string;
@@ -26,7 +14,7 @@ type Props = {
 
 export function NichePreview({ name, preview, bestPlatforms, firstVideos, postingPlan }: Props) {
   const data = resolvePreview(preview, name);
-  const Icon = getPreviewIcon(data.icon);
+  const Icon = getPreviewIcon(data.primaryIcon);
   return (
     <div className="niche-preview" role="img" aria-label={`Preview of a ${name} channel: 3 starter videos`}
       style={{ "--preview-hue": data.accentHue } as CSSProperties}>
@@ -39,9 +27,10 @@ export function NichePreview({ name, preview, bestPlatforms, firstVideos, postin
           </div>
           <div className="grid min-h-0 grid-rows-3 gap-1.5">
             {firstVideos.slice(0, 3).map((video, index) => (
-              <div key={index} className="niche-preview-tile flex min-h-0 items-center gap-2 overflow-hidden rounded-md px-2 py-1.5">
-                <Play className="size-3 shrink-0" />
-                <span className="line-clamp-3 min-w-0 break-words text-[10px] font-bold leading-[1.3]">{video.hook}</span>
+              <div key={index} className="niche-preview-tile relative flex min-h-0 items-center gap-2 overflow-hidden rounded-md px-2 py-1.5">
+                <Icon className="absolute right-1 size-12 opacity-10" />
+                <Play className="relative size-3 shrink-0" />
+                <span className="relative line-clamp-3 min-w-0 break-words text-[10px] font-bold leading-[1.3]">{video.hook}</span>
               </div>
             ))}
           </div>
