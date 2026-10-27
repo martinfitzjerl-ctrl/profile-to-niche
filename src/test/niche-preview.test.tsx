@@ -2,11 +2,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Sparkles } from "lucide-react";
 import { NichePreview, getPreviewIcon } from "@/components/niche-preview";
-import { previewSchema, resolvePreview } from "@/lib/report-contract";
+import { previewIcons, previewSchema, resolvePreview } from "@/lib/report-contract";
+import { NicheIllustration, previewIconMap } from "@/components/niche-illustration";
 
 afterEach(cleanup);
-const valid = { handle: "budget.meals_2", accentHue: 120, icon: "utensils" };
-const fallback = { handle: "budget_meal_prep", accentHue: 170, icon: "sparkles" };
+const valid = { handle: "budget.meals_2", accentHue: 120, primaryIcon: "utensils", secondaryIcon: "piggy-bank" };
+const fallback = { handle: "budget_meal_prep", accentHue: 170, primaryIcon: "sparkles", secondaryIcon: "trending-up" };
 
 describe("preview contract", () => {
   it("preserves valid preview data", () => {
@@ -19,7 +20,7 @@ describe("preview contract", () => {
     expect(resolvePreview({ ...valid, accentHue }, "Budget meal prep")).toEqual(fallback);
   });
   it("falls back for an unknown icon", () => {
-    expect(resolvePreview({ ...valid, icon: "brand" }, "Budget meal prep")).toEqual(fallback);
+    expect(resolvePreview({ ...valid, primaryIcon: "brand" }, "Budget meal prep")).toEqual({ ...valid, primaryIcon: "sparkles", secondaryIcon: "trending-up" });
   });
   it("falls back for legacy reports and keeps short or non-Latin names valid", () => {
     expect(resolvePreview(undefined, "Budget meal prep")).toEqual(fallback);
@@ -31,6 +32,33 @@ describe("preview contract", () => {
     expect(getPreviewIcon("unknown")).toBe(Sparkles);
     expect(getPreviewIcon("toString")).toBe(Sparkles);
     expect(getPreviewIcon("fish")).not.toBe(Sparkles);
+  });
+  it("maps all 62 whitelist entries to named icon components", () => {
+    expect(previewIcons).toHaveLength(62);
+    expect(Object.keys(previewIconMap).sort()).toEqual([...previewIcons].sort());
+    for (const key of previewIcons) {
+      expect(getPreviewIcon(key)).toBe(previewIconMap[key]);
+      expect(getPreviewIcon(key)).toHaveProperty("$$typeof");
+    }
+  });
+  it("repairs equal icons, including trending-up, while retaining identity", () => {
+    expect(resolvePreview({ ...valid, secondaryIcon: "utensils" }, "Meals")).toEqual({ ...valid, secondaryIcon: "trending-up" });
+    expect(resolvePreview({ ...valid, primaryIcon: "trending-up", secondaryIcon: "trending-up" }, "Meals")).toEqual({ ...valid, primaryIcon: "trending-up", secondaryIcon: "sparkles" });
+  });
+  it.each([{ icon: "fish" }, { primaryIcon: "fish" }, { primaryIcon: "fish", secondaryIcon: "unknown" }])("falls back safely for missing or legacy icon pairs %j", (icons) => {
+    expect(resolvePreview({ handle: valid.handle, accentHue: valid.accentHue, ...icons }, "Meals")).toEqual({ ...valid, primaryIcon: "sparkles", secondaryIcon: "trending-up" });
+  });
+});
+
+describe("NicheIllustration", () => {
+  it("uses the subject pair without image elements", () => {
+    const { container } = render(<NicheIllustration name="Dog-friendly fishing" tagline="Bring your companion along" preview={{ ...valid, primaryIcon: "fish", secondaryIcon: "dog" }} />);
+    expect(screen.getByRole("img", { name: "Illustration: fish and dog for Dog-friendly fishing" })).toBeInTheDocument();
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+  });
+  it("renders legacy reports with safe icon defaults", () => {
+    render(<NicheIllustration name="Photography" tagline="Capture moments" preview={{ icon: "camera" }} />);
+    expect(screen.getByRole("img", { name: "Illustration: sparkles and trending-up for Photography" })).toBeInTheDocument();
   });
 });
 

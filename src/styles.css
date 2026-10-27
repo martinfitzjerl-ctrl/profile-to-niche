@@ -155,3 +155,39 @@
 }
 .niche-preview-avatar { background: var(--preview-avatar); }
 .niche-preview-tile { background: var(--preview-tile-gradient); }
+
+.niche-illustration {
+  --illustration-start: oklch(0.94 0.035 var(--preview-hue, 170));
+  --illustration-end: oklch(0.88 0.06 calc(var(--preview-hue, 170) + 25));
+  --illustration-ink: oklch(0.25 0.045 var(--preview-hue, 170));
+  --illustration-plate: oklch(0.99 0.005 var(--preview-hue, 170));
+  --illustration-badge: oklch(0.76 0.12 var(--preview-hue, 170));
+  --illustration-shadow: 0 5px 15px oklch(0.25 0.045 var(--preview-hue, 170) / 0.13);
+  height: 140px;
+  overflow: hidden;
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  background: linear-gradient(120deg, var(--illustration-start), var(--illustration-end));
+  color: var(--illustration-ink);
+  animation: niche-illustration-enter 200ms ease-out both;
+}
+.niche-illustration-inner { position: relative; display: flex; align-items: center; gap: 28px; height: 100%; padding: 12px 28px; }
+.niche-illustration-subject { position: relative; width: 112px; height: 112px; flex-shrink: 0; }
+.niche-illustration-plate, .niche-illustration-badge { display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: var(--illustration-shadow); }
+.niche-illustration-plate { width: 104px; height: 104px; background: var(--illustration-plate); }
+.niche-illustration-badge { position: absolute; right: -4px; bottom: 0; width: 48px; height: 48px; border: 3px solid var(--illustration-plate); background: var(--illustration-badge); }
+.niche-illustration-copy { flex: 1; }
+.niche-illustration-dot { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--illustration-ink); opacity: 0.12; pointer-events: none; }
+.niche-illustration-dot-one { top: 18px; left: 45%; }
+.niche-illustration-dot-two { bottom: 20px; right: 18px; width: 7px; height: 7px; }
+.niche-illustration-dot-three { top: 14px; right: 12%; width: 4px; height: 4px; }
+@keyframes niche-illustration-enter { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 639px) {
+  .niche-illustration { height: 120px; }
+  .niche-illustration-inner { padding: 6px 16px; gap: 18px; }
+  .niche-illustration-subject { height: 108px; }
+}
+@media (max-width: 399px) {
+  .niche-illustration-copy { display: none; }
+  .niche-illustration-inner { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .niche-illustration { animation: none; } }
