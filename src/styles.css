@@ -100,6 +100,10 @@
   --sidebar-ring: oklch(0.9 0.2 125);
   --gradient-glow: radial-gradient(60% 50% at 80% 0%, oklch(0.9 0.2 125 / 0.18), transparent 70%), radial-gradient(50% 40% at 0% 30%, oklch(0.72 0.19 20 / 0.16), transparent 70%);
   --shadow-pop: 6px 6px 0 0 var(--primary);
+  --preview-avatar: oklch(0.42 0.09 var(--preview-hue, 170));
+  --preview-tile-start: oklch(0.34 0.075 var(--preview-hue, 170));
+  --preview-tile-end: oklch(0.24 0.035 calc(var(--preview-hue, 170) + 25));
+  --preview-tile-gradient: linear-gradient(135deg, var(--preview-tile-start), var(--preview-tile-end));
 }
 
 @layer base {
@@ -126,3 +130,28 @@
   &:hover { border-color: var(--primary); }
   &[data-on="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
 }
+
+.niche-preview {
+  width: 168px;
+  flex-shrink: 0;
+  /* Resolve the dynamic hue here, where each illustration sets its own value. */
+  --preview-avatar: oklch(0.42 0.09 var(--preview-hue, 170));
+  --preview-tile-start: oklch(0.34 0.075 var(--preview-hue, 170));
+  --preview-tile-end: oklch(0.24 0.035 calc(var(--preview-hue, 170) + 25));
+  --preview-tile-gradient: linear-gradient(135deg, var(--preview-tile-start), var(--preview-tile-end));
+}
+.niche-preview-phone {
+  box-sizing: border-box;
+  width: 168px;
+  height: 300px;
+  display: grid;
+  grid-template-rows: 76px minmax(0, 1fr) 14px;
+  gap: 8px;
+  padding: 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--background);
+  color: var(--foreground);
+}
+.niche-preview-avatar { background: var(--preview-avatar); }
+.niche-preview-tile { background: var(--preview-tile-gradient); }
