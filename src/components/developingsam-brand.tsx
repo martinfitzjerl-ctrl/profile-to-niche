@@ -61,7 +61,7 @@ export function DevelopingSamBrand({ resultsReady, children }: { resultsReady: b
           <DialogTitle className="text-2xl font-bold leading-tight">Turn your niche into a content system</DialogTitle>
           <DialogDescription className="text-base leading-relaxed">You found your niche. Now get the templates, scripts and weekly plan to post with confidence, built for creators by DevelopingSam.</DialogDescription>
           <ul className="space-y-3 text-sm">{["Hook & script templates for your niche", "Weekly posting planner", "Creator-to-creator coaching tips"].map((item) => <li key={item} className="flex gap-3"><Check className="size-5 shrink-0 text-link" /><span>{item}</span></li>)}</ul>
-          <div className="flex flex-col gap-3 sm:flex-row"><Button asChild size="lg" className="flex-1"><a href={SYSTEM_URL} target="_blank" rel="noopener">Get the System</a></Button><Button size="lg" variant="secondary" onClick={() => changeOpen(false)}>Maybe later</Button></div>
+          <div className="flex flex-col gap-3 sm:flex-row"><Button asChild size="lg" className="shrink-0 sm:flex-1"><a href={SYSTEM_URL} target="_blank" rel="noopener">Get the System</a></Button><Button size="lg" variant="secondary" onClick={() => changeOpen(false)}>Maybe later</Button></div>
           <p className="text-center text-xs text-muted-foreground">developingsamllc.com</p>
         </div>
       </DialogContent>

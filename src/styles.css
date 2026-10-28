@@ -143,6 +143,8 @@
 .brand-cta-bar { background: color-mix(in oklab, var(--brand-navy) 95%, transparent); color: var(--brand-white); border-top: 4px solid var(--brand-orange); }
 .brand-modal { width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; border-radius: var(--radius); }
 .brand-modal > button { color: var(--brand-white); }
+.chip { border-color: var(--border); }
+.chip[data-on="true"] { border-color: var(--primary); }
 
 @utility chip {
   border: 1px solid var(--border);
