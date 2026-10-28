@@ -8,18 +8,21 @@ import { Input } from "@/components/ui/input";
 import { ReportRating } from "@/components/report-rating";
 import { NichePreview } from "@/components/niche-preview";
 import { NicheIllustration } from "@/components/niche-illustration";
+import { DevelopingSamBrand } from "@/components/developingsam-brand";
 import { findNiches, type NicheResult, type Niche } from "@/lib/niche.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NicheFinder — Discover your trending social media niche" },
-      { name: "description", content: "Answer a few questions about your interests, hobbies and background. Get niche matches scored against live Google Trends data." },
-      { property: "og:title", content: "NicheFinder — Discover your trending social media niche" },
-      { property: "og:description", content: "Personal niche matches backed by live Google Trends signals." },
+      { title: "NicheFinder by DevelopingSam — Find your social media niche" },
+      { name: "description", content: "Find your social media niche with DevelopingSam. Match your interests, hobbies and experience with practical content ideas and Google Trends signals." },
+      { property: "og:title", content: "NicheFinder by DevelopingSam — Find your social media niche" },
+      { property: "og:description", content: "Creator-to-creator niche matches, practical starting ideas and Google Trends signals from NicheFinder by DevelopingSam." },
+      { property: "og:url", content: "https://profile-to-niche.lovable.app" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://profile-to-niche.lovable.app" }],
   }),
   component: Index,
 });
@@ -43,7 +46,7 @@ function ChipPicker({ options, value, onChange }: { options: string[]; value: st
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {all.map((o) => (
-          <button key={o} type="button" className="chip" data-on={value.includes(o)} onClick={() => toggle(o)}>{o}</button>
+          <Button key={o} variant="outline" type="button" className="chip" data-on={value.includes(o)} aria-pressed={value.includes(o)} onClick={() => toggle(o)}>{o}</Button>
         ))}
       </div>
       <div className="flex gap-2">
@@ -86,7 +89,7 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
   const [showPreview, setShowPreview] = useState(i < 3);
   const Dir = n.trendDirection === "rising" ? TrendingUp : n.trendDirection === "cooling" ? TrendingDown : Minus;
   return (
-    <article className={`rounded-2xl border bg-card ${i === 0 ? "border-primary shadow-pop" : ""}`}>
+    <article className={`rounded-2xl border bg-card ${i === 0 ? "brand-top-match" : ""}`}>
       <NicheIllustration name={n.name} tagline={n.tagline} preview={n.preview} />
       <div className="p-5 space-y-4">
       <div className="flex items-start justify-between gap-3">
@@ -95,7 +98,7 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
           <h3 className="text-2xl font-extrabold leading-tight">{n.name}</h3>
           <p className="text-muted-foreground mt-1">{n.tagline}</p>
         </div>
-        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${n.trendDirection === "rising" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${n.trendDirection === "rising" ? "bg-cta text-cta-foreground" : "bg-secondary"}`}>
           <Dir className="size-3.5" />{n.trendDirection}
         </span>
       </div>
@@ -108,7 +111,7 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
             (n.lowVolume ? (
               <span className="text-muted-foreground">Low search volume</span>
             ) : (
-              <span className={`font-semibold ${n.growthPct >= 0 ? "text-primary" : "text-destructive"}`}>
+              <span className={`font-semibold ${n.growthPct >= 0 ? "text-link" : "text-destructive"}`}>
                 {n.growthPct >= 0 ? "+" : ""}{n.growthPct}{n.growthPct === 300 ? "%+" : "%"}
               </span>
             ))}
@@ -141,7 +144,7 @@ function NicheCard({ n, i, region }: { n: Niche; i: number; region: string }) {
           {n.relatedLiveTrends.map((t) => <span key={t} className="rounded-full bg-accent/15 text-accent px-2 py-0.5">{t}</span>)}
         </div>
       )}
-      <a className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline" target="_blank" rel="noreferrer"
+      <a className="inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline" target="_blank" rel="noreferrer"
         href={`https://trends.google.com/trends/explore?date=today%2012-m&geo=${region}&q=${encodeURIComponent(n.searchKeyword)}`}>
         See “{n.searchKeyword}” on Google Trends <ExternalLink className="size-3.5" />
       </a>
@@ -183,7 +186,7 @@ function Index() {
 
   if (result) {
     return (
-      <main className="mx-auto max-w-3xl px-5 py-10 space-y-8">
+      <DevelopingSamBrand resultsReady={true}><main className="mx-auto max-w-3xl px-5 py-10 space-y-8">
         <header className="space-y-3">
           <p className="inline-flex items-center gap-2 text-sm text-primary font-semibold"><Sparkles className="size-4" />Your niche report</p>
           <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.05]">Here's where you'll stand out.</h1>
@@ -202,23 +205,22 @@ function Index() {
           </section>
         )}
         <Button size="lg" variant="secondary" onClick={() => { setResult(null); setStep(0); }}><ArrowLeft />Start over</Button>
-      </main>
+      </main></DevelopingSamBrand>
     );
   }
 
   const s = steps[step] ?? steps[0];
   if (!s) return null;
   return (
-    <main className="mx-auto max-w-2xl px-5 py-10 min-h-screen flex flex-col">
+    <DevelopingSamBrand resultsReady={false}><main className="mx-auto max-w-2xl px-5 py-10 min-h-[75vh] flex flex-col">
       <header className="mb-8">
-        <p className="font-display text-lg font-extrabold">Niche<span className="text-primary">Finder</span></p>
         {step === 0 && (
           <h1 className="mt-6 text-4xl sm:text-6xl font-extrabold leading-[1.02]">Find the niche <span className="text-primary">only you</span> can own.</h1>
         )}
       </header>
 
       <div className="flex gap-1.5 mb-6">
-        {steps.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />)}
+        {steps.map((_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "brand-progress" : "bg-muted"}`} />)}
       </div>
 
       <section className="flex-1 space-y-5">
@@ -238,13 +240,13 @@ function Index() {
           <div className="space-y-6">
             <div><p className="text-sm font-semibold mb-2">Platforms</p>
               <div className="flex flex-wrap gap-2">{PLATFORMS.map((p) => (
-                <button key={p} type="button" className="chip" data-on={platforms.includes(p)}
-                  onClick={() => setPlatforms(platforms.includes(p) ? platforms.filter((x) => x !== p) : [...platforms, p])}>{p}</button>
+                <Button key={p} variant="outline" type="button" className="chip" data-on={platforms.includes(p)} aria-pressed={platforms.includes(p)}
+                  onClick={() => setPlatforms(platforms.includes(p) ? platforms.filter((x) => x !== p) : [...platforms, p])}>{p}</Button>
               ))}</div></div>
             <div><p className="text-sm font-semibold mb-2">Main goal</p>
-              <div className="flex flex-wrap gap-2">{GOALS.map((g) => <button key={g} type="button" className="chip" data-on={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div></div>
+              <div className="flex flex-wrap gap-2">{GOALS.map((g) => <Button key={g} variant="outline" type="button" className="chip" data-on={goal === g} aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</Button>)}</div></div>
             <div><p className="text-sm font-semibold mb-2">Trends region</p>
-              <div className="flex flex-wrap gap-2">{REGIONS.map(([c, n]) => <button key={c} type="button" className="chip" data-on={region === c} onClick={() => setRegion(c)}>{n}</button>)}</div></div>
+              <div className="flex flex-wrap gap-2">{REGIONS.map(([c, n]) => <Button key={c} variant="outline" type="button" className="chip" data-on={region === c} aria-pressed={region === c} onClick={() => setRegion(c)}>{n}</Button>)}</div></div>
           </div>
         )}
 
@@ -265,6 +267,6 @@ function Index() {
           </Button>
         )}
       </footer>
-    </main>
+    </main></DevelopingSamBrand>
   );
 }
