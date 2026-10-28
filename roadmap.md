@@ -13,3 +13,8 @@
 - [ ] Validate installed icon whitelist and version-7 paired-icon contract with legacy fallback.
 - [ ] Add subject banners to every card and update phone preview icons.
 - [ ] Verify unit tests and automatic type/build checks without generating a report.
+
+# DevelopingSam rebrand
+- [ ] Apply semantic brand tokens, Poppins, header, favicon, and results styling.
+- [ ] Add accessible once-per-browser creator-system modal and results CTA.
+- [ ] Check badge eligibility and verify tests and automatic checks without generation.
