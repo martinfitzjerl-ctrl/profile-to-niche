@@ -49,7 +49,7 @@ describe("DevelopingSam promotion", () => {
     const css = readFileSync("src/styles.css", "utf8");
     expect(css).toContain("--cta: var(--brand-orange)");
     expect(css).toContain("--cta-foreground: var(--brand-navy)");
-    const luminance = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const luminance = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
     expect((luminance([255, 142, 16]) + 0.05) / (luminance([20, 58, 131]) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 });
